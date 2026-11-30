@@ -165,3 +165,22 @@ else:
             "BACKEND": "django.core.mail.backends.console.EmailBackend",
         },
     }
+
+
+# Cache (Redis)
+# https://docs.djangoproject.com/en/6.1/topics/cache/#redis
+
+REDIS_URL = os.getenv("REDIS_URL", "redis://127.0.0.1:6379/1")
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": REDIS_URL,
+        "KEY_PREFIX": "catalog",
+        "TIMEOUT": int(os.getenv("CACHE_TIMEOUT", 60 * 15)),
+    }
+}
+
+# Время жизни кеша страницы товара и списка товаров категории (секунды)
+PRODUCT_PAGE_CACHE_TTL = int(os.getenv("PRODUCT_PAGE_CACHE_TTL", 60 * 15))
+CATEGORY_CACHE_TTL = int(os.getenv("CATEGORY_CACHE_TTL", 60 * 15))
