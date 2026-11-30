@@ -6,9 +6,12 @@ from django.contrib.auth.mixins import (
     UserPassesTestMixin,
 )
 from django.contrib.messages.views import SuccessMessageMixin
+from django.conf import settings
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
+from django.views.decorators.cache import cache_page
+from django.views.decorators.vary import vary_on_cookie
 from django.views.generic import CreateView, DeleteView, UpdateView, View
 
 from catalog.forms import ProductForm
@@ -34,7 +37,11 @@ def home(request):
     return render(request, "catalog/home.html", {"products": products})
 
 
+# Страница зависит от пользователя (права, шапка, CSRF), поэтому кеш
+# разделяется по cookie — каждая сессия получает свою копию страницы.
 @login_required
+@cache_page(settings.PRODUCT_PAGE_CACHE_TTL)
+@vary_on_cookie
 def product_detail(request, pk):
     """Контроллер страницы с подробной информацией о товаре."""
     product = get_object_or_404(visible_products(request.user), pk=pk)
