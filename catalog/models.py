@@ -1,9 +1,18 @@
 from django.conf import settings
 from django.db import models
+from django.utils.text import slugify
 
 
 class Category(models.Model):
     name = models.CharField(max_length=100, verbose_name="Наименование")
+    slug = models.SlugField(
+        max_length=100,
+        unique=True,
+        allow_unicode=True,
+        blank=True,
+        verbose_name="Slug",
+        help_text="Часть адреса страницы категории. Если пусто — создаётся из названия.",
+    )
     description = models.TextField(blank=True, null=True, verbose_name="Описание")
 
     class Meta:
@@ -13,6 +22,16 @@ class Category(models.Model):
 
     def __str__(self):
         return self.name
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base = slugify(self.name, allow_unicode=True) or "category"
+            slug, n = base, 1
+            while Category.objects.filter(slug=slug).exclude(pk=self.pk).exists():
+                n += 1
+                slug = f"{base}-{n}"
+            self.slug = slug
+        super().save(*args, **kwargs)
 
 
 class Product(models.Model):
