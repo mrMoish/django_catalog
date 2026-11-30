@@ -72,3 +72,9 @@ python manage.py runserver
 - `homework/<номер>` — отдельная ветка под каждое домашнее задание (например, `homework/django-1`)
 
 Работа над заданием ведётся в ветке `homework/*`, после завершения она вливается в `develop`, а релизная версия из `develop` — в `main`.
+
+## Кеширование (Redis)
+
+- Запустите Redis (`docker run -d -p 6379:6379 redis` или `redis-server`) и укажите `REDIS_URL` в `.env`.
+- Страница товара `/products/<pk>/` кешируется через `cache_page` (`PRODUCT_PAGE_CACHE_TTL`, по умолчанию 15 минут, с разделением по cookie).
+- Список продуктов категории `/categories/<slug>/` берётся из сервиса `catalog.services.get_products_by_category`, кеш лежит под ключом `category_{id}` (`CATEGORY_CACHE_TTL`) и сбрасывается при изменении продуктов.
