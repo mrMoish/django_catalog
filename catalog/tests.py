@@ -417,3 +417,43 @@ class ProductPermissionsTests(TestCase):
 
         self.client.force_login(self.moderator)
         self.assertEqual(self.client.get(detail).status_code, 200)
+
+
+from django.core.cache import cache
+from django.test import TestCase
+from django.urls import reverse
+
+from catalog.models import Category, Product
+from catalog.services import get_category_cache_key, get_products_by_category
+
+
+class CategoryServiceTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.category = Category.objects.create(name="Кат")
+        self.product = Product.objects.create(
+            name="А", price=10, category=self.category, is_published=True
+        )
+
+    def test_returns_products_and_caches_with_ttl(self):
+        self.assertEqual(get_products_by_category(self.category.pk), [self.product])
+        self.assertIsNotNone(cache.get(f"category_{self.category.pk}"))
+        with self.assertNumQueries(0):
+            get_products_by_category(self.category.pk)
+
+    def test_cache_reset_on_change(self):
+        get_products_by_category(self.category.pk)
+        Product.objects.create(name="Б", price=5, category=self.category, is_published=True)
+        self.assertIsNone(cache.get(get_category_cache_key(self.category.pk)))
+        self.assertEqual(len(get_products_by_category(self.category.pk)), 2)
+
+    def test_slug_generated_from_name(self):
+        self.assertEqual(Category.objects.create(name="Test Cat").slug, "test-cat")
+        self.assertEqual(Category.objects.create(name="Test Cat").slug, "test-cat-2")
+
+    def test_view(self):
+        response = self.client.get(reverse("catalog:category_products", args=[self.category.slug]))
+        self.assertContains(response, "А")
+        self.assertEqual(
+            self.client.get(reverse("catalog:category_products", args=["net-takoy"])).status_code, 404
+        )

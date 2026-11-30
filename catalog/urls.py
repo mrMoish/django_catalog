@@ -6,6 +6,7 @@ from catalog.views import (
     ProductDeleteView,
     ProductUnpublishView,
     ProductUpdateView,
+    category_products,
     contacts,
     home,
     product_detail,
@@ -16,6 +17,7 @@ app_name = CatalogConfig.name
 urlpatterns = [
     path("", home, name="home"),
     path("contacts/", contacts, name="contacts"),
+    path("categories/<str:slug>/", category_products, name="category_products"),
     path("products/create/", ProductCreateView.as_view(), name="product_create"),
     path("products/<int:pk>/", product_detail, name="product_detail"),
     path("products/<int:pk>/update/", ProductUpdateView.as_view(), name="product_update"),

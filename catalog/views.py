@@ -15,7 +15,8 @@ from django.views.decorators.vary import vary_on_cookie
 from django.views.generic import CreateView, DeleteView, UpdateView, View
 
 from catalog.forms import ProductForm
-from catalog.models import Product
+from catalog.models import Category, Product
+from catalog.services import get_products_by_category
 
 
 def visible_products(user):
@@ -54,6 +55,17 @@ def product_detail(request, pk):
             "can_delete": product.can_be_deleted_by(request.user),
             "can_unpublish": product.can_be_unpublished_by(request.user),
         },
+    )
+
+
+def category_products(request, slug):
+    """Список всех продуктов указанной категории (данные берутся из сервиса)."""
+    category = get_object_or_404(Category, slug=slug)
+    products = get_products_by_category(category.pk)
+    return render(
+        request,
+        "catalog/category_products.html",
+        {"category": category, "products": products},
     )
 
 
